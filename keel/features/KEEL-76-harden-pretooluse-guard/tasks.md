@@ -47,7 +47,7 @@ Checks: Architecture `node scripts/arch-check.mjs` exited with 0; Tests `npm tes
 Review: ok (isolated reviewer)
 
 ### T3
-Status: in review
+Status: done (5c527e7)
 RED evidence: `npm test` exited with 1 at 2026-12-01T13:51:50.227Z
 GREEN evidence: `npm test` exited with 0 at 2026-12-01T13:57:44.245Z
 Checks: Architecture `node scripts/arch-check.mjs` exited with 0; Tests `npm test` exited with 0
