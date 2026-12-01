@@ -63,7 +63,7 @@ Checks: Architecture `node scripts/arch-check.mjs` exited with 0; Tests `npm tes
 Review: findings (isolated reviewer); F1 fixed (aritmética só quando fecha com `))`; `((cmd) )` e `$((cmd) …)` voltam a ser subshell lido); F2 fixed (`closingParen` pula comentário); F3 fixed (o teste do shift usa uma escrita na linha seguinte, que precisa bloquear); F4 kept [source: T2 `hook blocks shell writes to project code outside implementation`, mesmo `writeTargets` que o `checkCommand` usa]
 
 ### T4
-Status: in review
+Status: done (f8e61f8)
 RED evidence: `npm test` exited with 1 at 2026-12-01T14:15:38.885Z
 GREEN evidence: `npm test` exited with 0 at 2026-12-01T14:21:35.887Z
 Checks: Architecture `node scripts/arch-check.mjs` exited with 0; Tests `npm test` exited with 0
