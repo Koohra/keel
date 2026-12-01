@@ -31,7 +31,7 @@ GREEN evidence: `npm test` exited with 0 at 2026-12-01T02:34:54.778Z
 Checks: Architecture `node scripts/arch-check.mjs` exited with 0; Tests `npm test` exited with 0
 Review: findings (isolated reviewer); F1 fixed (heredoc sem aspas lê `$(...)` e crase como comando; aritmética `$(( ))`/`(( ))` não abre heredoc); F2 fixed (palavras reservadas, prefixos com opções, `-lc`, `--eval=`, `Tee-Object`); F3 fixed (casos no teste); F4 fixed (`writeTargets` devolve `{ path }` ou `{ path: null, code }`, como o design); F5 fixed em parte (heredoc, operador, programa e código inline em funções; o laço do leitor fica num lugar só) [source: design.md "Contracts and data"]
 ### T2
-Status: in review
+Status: done (ff5c1b5)
 RED evidence: `npm test` exited with 1 at 2026-12-01T10:51:09.731Z
 GREEN evidence: `npm test` exited with 0 at 2026-12-01T11:20:59.805Z
 Checks: Architecture `node scripts/arch-check.mjs` exited with 0; Tests `npm test` exited with 0
