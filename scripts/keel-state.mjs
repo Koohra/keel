@@ -19,6 +19,7 @@ import {
   startTask, taskView,
 } from './task-loop.mjs';
 import { commitInHistory, gitOutput, gitPaths } from './git.mjs';
+import { writeTargets } from './shell.mjs';
 import { CONFIG_PATH, runCheck, sourcePaths } from './arch-check.mjs';
 import {
   approveDeltas, archResult, closingView, convergenceResult, deltasResult, gatherClosing, recordClosing, recordStoryReview, storyReviewResult,
@@ -256,12 +257,13 @@ export function approve(state, doc, by, docs, workflow, now) {
 }
 
 const STATE_FILE = /^keel\/features\/[^/]+\/state\.json$/i;
-const SHELL_WRITE = /(>>?\s*["']?[^\s|;&]*state\.json|\b(tee|cp|mv|rm|dd|sed\s+-i|writeFile\w*|Set-Content|Out-File|Add-Content)\b[^|;&]*state\.json)/i;
 
-// Decides whether the PreToolUse hook lets the AI run a terminal command: blocks what writes
-// state.json, except keel-state.mjs itself and git (restoring the file).
+// Decides whether the PreToolUse hook lets the AI run a terminal command: blocks it when any segment
+// writes a file named state.json, or writes from code that names it (shell.mjs reads the segments).
 export function checkCommand(command) {
-  if (/^\s*git\s/.test(command) || command.includes('keel-state.mjs') || !SHELL_WRITE.test(command)) return { block: false };
+  const writesState = writeTargets(command).some(({ path, code }) => (
+    path === null ? /state\.json/i.test(code) : /(^|\/)state\.json$/i.test(path)));
+  if (!writesState) return { block: false };
   return { block: true, reason: 'state.json is written only by scripts/keel-state.mjs; use node scripts/keel-state.mjs <command>.' };
 }
 

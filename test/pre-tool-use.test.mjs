@@ -64,6 +64,40 @@ test('checkCommand blocks a terminal command that writes state.json', () => {
   ]) assert.equal(checkCommand(command).block, false, command);
 });
 
+test('checkCommand blocks a state.json write in any segment', () => {
+  for (const command of [
+    "git status && echo '{}' > keel/features/X/state.json",
+    "echo '{}' > keel/features/X/state.json # keel-state.mjs",
+    'cat scripts/keel-state.mjs; echo {} > keel/features/X/state.json',
+    'node scripts/keel-state.mjs next || cp /tmp/s keel/features/X/state.json',
+    'echo keel-state.mjs | tee keel/features/X/state.json',
+    "bash -c 'echo {} > keel/features/X/state.json'",
+    'Out-File keel\\features\\X\\STATE.JSON',
+    'echo {} &> keel/features/X/state.json',
+    'echo {} >| keel/features/X/state.json',
+    'node -e "fs.writeFileSync(\'keel/features/X/state.json\', x)"',
+    'git rm keel/features/X/state.json',
+    'cat <<EOF\n$(echo {} > keel/features/X/state.json)\nEOF\nls',
+    'echo $((1<<2))\necho {} > keel/features/X/state.json',
+    'if true; then rm keel/features/X/state.json; fi',
+    'for f in a; do cp /tmp/s keel/features/X/state.json; done',
+    '{ rm keel/features/X/state.json; }',
+    'sudo -u me rm keel/features/X/state.json',
+    'time rm keel/features/X/state.json',
+    "bash -lc 'rm keel/features/X/state.json'",
+    'node --eval="fs.writeFileSync(\'keel/features/X/state.json\', x)"',
+    'cat a | Tee-Object keel/features/X/state.json',
+    'echo {} > $PWD/keel/features/X/state.json',
+  ]) assert.equal(checkCommand(command).block, true, command);
+  for (const command of [
+    'node scripts/keel-state.mjs next 2>&1',
+    'node scripts/keel-state.mjs next 2>&1 | head -20',
+    'git restore keel/features/X/state.json',
+    "cat > keel/features/X/notes.md <<'EOF'\necho {} > keel/features/X/state.json\nEOF",
+    'echo "a > state.json"',
+  ]) assert.equal(checkCommand(command).block, false, command);
+});
+
 test('hook reads the event, finds the branch story and exits with 2 when blocking', () => {
   const dir = mkdtempSync(join(tmpdir(), 'keel-hook-'));
   try {
