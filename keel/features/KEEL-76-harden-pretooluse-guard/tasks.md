@@ -25,7 +25,7 @@ Depends on: T1
 
 ## Progress
 ### T1
-Status: in review
+Status: done (12579fe)
 RED evidence: `npm test` exited with 1 at 2026-12-01T02:24:31.361Z
 GREEN evidence: `npm test` exited with 0 at 2026-12-01T02:34:54.778Z
 Checks: Architecture `node scripts/arch-check.mjs` exited with 0; Tests `npm test` exited with 0
