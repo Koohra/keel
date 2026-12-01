@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "story": {
+    "key": "KEEL-76",
+    "title": "Guard do PreToolUse contra bypass do state.json e edição de código via shell",
+    "source": "https://github.com/Koohra/keel/issues/76",
+    "folder": "keel/features/KEEL-76-harden-pretooluse-guard",
+    "branch": "fix/harden-pretooluse-guard",
+    "base": null
+  },
+  "level": "with-design",
+  "phase": "done",
+  "steps": {
+    "triage": {
+      "done": true,
+      "confirmedBy": "Miguel",
+      "at": "2026-11-30T21:22:43.533Z",
+      "designTriggers": []
+    },
+    "reading": {
+      "repoMap": true
+    },
+    "requirements": {
+      "review": {
+        "result": "findings",
+        "at": "2026-11-30T21:24:50.098Z"
+      },
+      "approved": true,
+      "approvedBy": "Miguel",
+      "approvedAt": "2026-12-01T02:24:21.535Z",
+      "hash": "70475da6cc1db4d6be76529805a4531d4d79a07f98450196d10f9bbe2e2f3850"
+    },
+    "design": {
+      "approved": true,
+      "approvedBy": "Miguel",
+      "approvedAt": "2026-12-01T02:24:21.720Z",
+      "hash": "bdb0e90fd0153b35da442d99e678c12b867ee11e46728c11c89cec0ab49b3fe8"
+    },
+    "tasks": {
+      "approved": true,
+      "approvedBy": "Miguel",
+      "approvedAt": "2026-12-01T14:15:38.622Z",
+      "hash": "157cc6788ebe8d4643942e59aeeaa79266ff3dc393d821e0e167dc60a0ea75d1"
+    },
+    "implementation": {
+      "currentTask": "T4",
+      "blocked": null,
+      "red": {
+        "command": "npm test",
+        "exitCode": 1,
+        "output": "ok 276 - implementation loops per task and requires evidence, review and commit approval\n  ---\n  duration_ms: 0.112124\n  type: 'test'\n  ...\n# Subtest: dev gates sit in the right phases\nok 277 - dev gates sit in the right phases\n  ---\n  duration_ms: 0.158339\n  type: 'test'\n  ...\n1..277\n# tests 277\n# suites 0\n# pass 276\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 49223.175073",
+        "at": "2026-12-01T14:15:38.885Z"
+      },
+      "green": {
+        "command": "npm test",
+        "exitCode": 0,
+        "output": "ok 276 - implementation loops per task and requires evidence, review and commit approval\n  ---\n  duration_ms: 0.139184\n  type: 'test'\n  ...\n# Subtest: dev gates sit in the right phases\nok 277 - dev gates sit in the right phases\n  ---\n  duration_ms: 0.187837\n  type: 'test'\n  ...\n1..277\n# tests 277\n# suites 0\n# pass 277\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 49633.65313",
+        "at": "2026-12-01T14:21:35.887Z"
+      },
+      "checks": {
+        "passed": true,
+        "fingerprint": "cda7fd7eaadb4282edd0d3adced0008181917f5016a20ce48b03333190399021",
+        "at": "2026-12-01T14:22:25.785Z",
+        "results": [
+          {
+            "name": "Architecture",
+            "command": "node scripts/arch-check.mjs",
+            "exitCode": 0,
+            "output": "arch-check (approximate scanner): 60 file(s) read, 0 new violation(s), 0 known in the baseline"
+          },
+          {
+            "name": "Tests",
+            "command": "npm test",
+            "exitCode": 0,
+            "output": "ok 276 - implementation loops per task and requires evidence, review and commit approval\n  ---\n  duration_ms: 0.10558\n  type: 'test'\n  ...\n# Subtest: dev gates sit in the right phases\nok 277 - dev gates sit in the right phases\n  ---\n  duration_ms: 0.12324\n  type: 'test'\n  ...\n1..277\n# tests 277\n# suites 0\n# pass 277\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 49885.845239"
+          }
+        ]
+      },
+      "review": {
+        "task": "T4",
+        "result": "findings",
+        "at": "2026-12-01T14:23:16.045Z"
+      },
+      "commit": {
+        "task": "T4",
+        "approvedBy": "Miguel",
+        "at": "2026-12-01T15:16:56.853Z",
+        "fingerprint": "cda7fd7eaadb4282edd0d3adced0008181917f5016a20ce48b03333190399021"
+      },
+      "failedAttempts": null
+    },
+    "closing": {
+      "base": "877174f9eb1c69ade0d6c42b4403dfa452d081f1",
+      "head": "1474359d9efcbe63a9ce64a6fb614db643f3a23e",
+      "convergence": [
+        {
+          "rule": "R1",
+          "evidence": "T1 `checkCommand blocks a state.json write in any segment` (12579fe); T3 `checkCommand finds commands inside arithmetic and quoted parentheses` (5c527e7); T4 `checkCommand reads prefixes, git global options and function bodies` (f8e61f8)",
+          "outcome": "met"
+        },
+        {
+          "rule": "R2",
+          "evidence": "T1 `checkCommand blocks a state.json write in any segment` (12579fe)",
+          "outcome": "met"
+        },
+        {
+          "rule": "R3",
+          "evidence": "T2 `hook blocks shell writes to project code outside implementation` (ff5c1b5); T3 `checkCommand finds commands inside arithmetic and quoted parentheses` (5c527e7); T4 `checkCommand reads prefixes, git global options and function bodies` (f8e61f8)",
+          "outcome": "met"
+        },
+        {
+          "rule": "R4",
+          "evidence": "T2 `hook blocks shell writes to project code outside implementation` (ff5c1b5)",
+          "outcome": "met"
+        },
+        {
+          "rule": "R5",
+          "evidence": "T1 `checkCommand blocks a state.json write in any segment` (12579fe)",
+          "outcome": "met"
+        }
+      ],
+      "arch": {
+        "status": "ok",
+        "violations": [],
+        "grown": [],
+        "orphans": [],
+        "created": [
+          "scripts/shell.mjs"
+        ],
+        "noActive": false
+      },
+      "deltas": {
+        "files": [],
+        "sections": {
+          "added": [],
+          "modified": [],
+          "removed": []
+        },
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "deltasApproved": null,
+      "review": {
+        "result": "findings",
+        "head": "1474359d9efcbe63a9ce64a6fb614db643f3a23e",
+        "at": "2026-12-01T15:18:57.045Z"
+      },
+      "pullRequest": null
+    }
+  },
+  "updatedAt": "2026-12-01T15:18:57.390Z"
+}

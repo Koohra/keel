@@ -19,6 +19,7 @@ import {
   startTask, taskView,
 } from './task-loop.mjs';
 import { commitInHistory, gitOutput, gitPaths } from './git.mjs';
+import { writeTargets } from './shell.mjs';
 import { CONFIG_PATH, runCheck, sourcePaths } from './arch-check.mjs';
 import {
   approveDeltas, archResult, closingView, convergenceResult, deltasResult, gatherClosing, recordClosing, recordStoryReview, storyReviewResult,
@@ -256,24 +257,27 @@ export function approve(state, doc, by, docs, workflow, now) {
 }
 
 const STATE_FILE = /^keel\/features\/[^/]+\/state\.json$/i;
-const SHELL_WRITE = /(>>?\s*["']?[^\s|;&]*state\.json|\b(tee|cp|mv|rm|dd|sed\s+-i|writeFile\w*|Set-Content|Out-File|Add-Content)\b[^|;&]*state\.json)/i;
 
-// Decides whether the PreToolUse hook lets the AI run a terminal command: blocks what writes
-// state.json, except keel-state.mjs itself and git (restoring the file).
+// Decides whether the PreToolUse hook lets the AI run a terminal command: blocks it when any segment
+// writes a file named state.json, or writes from code that names it (shell.mjs reads the segments).
 export function checkCommand(command) {
-  if (/^\s*git\s/.test(command) || command.includes('keel-state.mjs') || !SHELL_WRITE.test(command)) return { block: false };
+  const writesState = writeTargets(command).some(({ path, code }) => (
+    path === null ? /state\.json/i.test(code) : /(^|\/)state\.json$/i.test(path)));
+  if (!writesState) return { block: false };
   return { block: true, reason: 'state.json is written only by scripts/keel-state.mjs; use node scripts/keel-state.mjs <command>.' };
 }
 
-// Project file the phase controls: inside the root and outside keel/.
+// Project file the phase controls: inside the root and outside keel/. null is a file the hook cannot
+// tell (a shell write from code or from a variable): it counts as project code.
 export function isProjectSource(relPath) {
+  if (relPath === null) return true;
   const path = relPath.split(sep).join('/');
   return !(path.startsWith('../') || isAbsolute(relPath) || path.startsWith('keel/'));
 }
 
 // Decides whether the PreToolUse hook lets the AI edit the file (path relative to the project root).
 export function checkEdit(relPath, state, workflow) {
-  if (STATE_FILE.test(relPath.split(sep).join('/'))) {
+  if (relPath !== null && STATE_FILE.test(relPath.split(sep).join('/'))) {
     return { block: true, reason: 'state.json is written only by scripts/keel-state.mjs; use node scripts/keel-state.mjs <command>.' };
   }
   if (!state || !isProjectSource(relPath)) return { block: false };
