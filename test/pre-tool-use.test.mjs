@@ -102,6 +102,19 @@ test('checkCommand blocks a state.json write in any segment', () => {
   ]) assert.equal(checkCommand(command).block, false, command);
 });
 
+test('checkCommand finds commands inside arithmetic and quoted parentheses', () => {
+  for (const command of [
+    '(( x = $(echo {} > keel/features/X/state.json) ))',
+    'echo $((0$(rm keel/features/X/state.json)))',
+    'cat <<EOF\n$(echo ")"; rm keel/features/X/state.json)\nEOF',
+    'echo $((1<<2))\nrm keel/features/X/state.json',
+    '((echo {}) > keel/features/X/state.json)',
+    'echo $((echo {}) > keel/features/X/state.json)',
+    'cat <<EOF\n$(# )\nrm keel/features/X/state.json)\nEOF',
+  ]) assert.equal(checkCommand(command).block, true, command);
+  assert.equal(checkCommand('echo $((1<<2))\nls').block, false);
+});
+
 test('hook reads the event, finds the branch story and exits with 2 when blocking', () => {
   const dir = mkdtempSync(join(tmpdir(), 'keel-hook-'));
   try {

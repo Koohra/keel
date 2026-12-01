@@ -21,6 +21,15 @@ Test first: `hook blocks shell writes to project code outside implementation` �
 Verification: `npm test`; `node scripts/arch-check.mjs`
 Done when: os testes passam e o arch-check sai com 0
 Depends on: T1
+
+## T3 — Leitor acha comando dentro de aritmética e respeita aspas no corpo de heredoc
+Covers: R1 (AC-1.3), R3 (AC-3.1)
+Files: `scripts/shell.mjs`, `test/pre-tool-use.test.mjs`
+New structure: none
+Test first: `checkCommand finds commands inside arithmetic and quoted parentheses` — `(( x = $(echo {} > keel/features/X/state.json) ))`, `echo $((0$(rm keel/features/X/state.json)))` e `cat <<EOF` com `$(echo ")"; rm keel/features/X/state.json)` no corpo bloqueiam; `echo $((1<<2))` continua sem heredoc
+Verification: `npm test`; `node scripts/arch-check.mjs`
+Done when: os testes passam e o arch-check sai com 0
+Depends on: T1
 <!-- frozen after approval: end -->
 
 ## Progress
@@ -37,14 +46,26 @@ GREEN evidence: `npm test` exited with 0 at 2026-12-01T11:20:59.805Z
 Checks: Architecture `node scripts/arch-check.mjs` exited with 0; Tests `npm test` exited with 0
 Review: ok (isolated reviewer)
 
+### T3
+Status: in review
+RED evidence: `npm test` exited with 1 at 2026-12-01T13:51:50.227Z
+GREEN evidence: `npm test` exited with 0 at 2026-12-01T13:57:44.245Z
+Checks: Architecture `node scripts/arch-check.mjs` exited with 0; Tests `npm test` exited with 0
+Review: findings (isolated reviewer); F1 fixed (aritmética só quando fecha com `))`; `((cmd) )` e `$((cmd) …)` voltam a ser subshell lido); F2 fixed (`closingParen` pula comentário); F3 fixed (o teste do shift usa uma escrita na linha seguinte, que precisa bloquear); F4 kept [source: T2 `hook blocks shell writes to project code outside implementation`, mesmo `writeTargets` que o `checkCommand` usa]
+
 ## Implementation notes
 - Texto passado por pipe ou heredoc para um shell (`echo '...' | sh`, `bash <<'EOF'`) não é lido como comando; o `checkCommand` antigo também deixava passar (review da T1).
 - T2: o caso de `state.json` ilegível do teste passou a rodar numa branch sem história, porque o `findActiveStory` decide pela história da branch quando ela é legível; mudança aprovada por Miguel em 2026-12-01.
 - `git apply`, `patch < p.diff`, `rsync` e `cp -t dir arquivo` escapam ou dão o alvo errado (review da T2; fora da gramática do design).
 
 ## Story review
-Review: (filled in the closing)
+Review: findings (isolated reviewer); F1 new task T3 (aritmética com `$(...)` dentro escondia a escrita); F2 new task T3 (`)` entre aspas no corpo de heredoc fechava a substituição antes); F3 kept [source: requirements.md "Out of scope", leitor do `isGitCommit`]; F4 kept [source: keel/product.md#engineering-principles, princípio 7: segunda ocorrência]
 
 ## Convergence (filled at the end, checked by script)
 | Rule | Evidence | Outcome |
 |---|---|---|
+| R1 | T1 `checkCommand blocks a state.json write in any segment` (12579fe) | met |
+| R2 | T1 `checkCommand blocks a state.json write in any segment` (12579fe) | met |
+| R3 | T2 `hook blocks shell writes to project code outside implementation` (ff5c1b5) | met |
+| R4 | T2 `hook blocks shell writes to project code outside implementation` (ff5c1b5) | met |
+| R5 | T1 `checkCommand blocks a state.json write in any segment` (12579fe) | met |

@@ -4,12 +4,20 @@
 
 const segment = () => ({ words: [], redirects: [] });
 
-// Index of the ) that closes the ( at start, counting nested parentheses; the end of the text if none.
+// Index of the ) that closes the ( at start, counting nested parentheses outside quotes and comments;
+// the end of the text if none.
 function closingParen(text, start) {
   let depth = 0;
+  let quote = null;
   for (let i = start; i < text.length; i += 1) {
-    if (text[i] === '(') depth += 1;
-    else if (text[i] === ')' && (depth -= 1) === 0) return i;
+    const char = text[i];
+    if (quote === "'") { if (char === "'") quote = null; continue; }
+    if (char === '\\') { i += 1; continue; }
+    if (quote === '"') { if (char === '"') quote = null; continue; }
+    if (char === "'" || char === '"') quote = char;
+    else if (char === '#' && /[\s(]/.test(text[i - 1] ?? ' ')) i = text.indexOf('\n', i) === -1 ? text.length : text.indexOf('\n', i);
+    else if (char === '(') depth += 1;
+    else if (char === ')' && (depth -= 1) === 0) return i;
   }
   return text.length;
 }
@@ -90,6 +98,13 @@ export function parseShell(command) {
       word = `${level.word ?? ''}$`;
     } else startSegment();
   };
+  // Commands of the $(...) and backticks in a text bash expands become segments of their own.
+  const addSubstitutions = (expanded) => {
+    for (const inner of substitutions(expanded)) {
+      unsafe = true;
+      segments.push(...parseShell(inner).segments);
+    }
+  };
   // Heredoc bodies are data, but an unquoted delimiter lets bash run their $(...) and backticks.
   const readHeredocs = (start) => {
     let i = start;
@@ -102,10 +117,7 @@ export function parseShell(command) {
         if ((strip ? line.replace(/^\t+/, '') : line) === delimiter) break;
         body.push(line);
       }
-      for (const inner of expands ? substitutions(body.join('\n')) : []) {
-        unsafe = true;
-        segments.push(...parseShell(inner).segments);
-      }
+      if (expands) addSubstitutions(body.join('\n'));
     }
     heredocs = [];
     return i - 1;
@@ -121,9 +133,13 @@ export function parseShell(command) {
       if (stack.at(-1)?.close === '`') closeLevel(); else open('`', true);
       continue;
     }
-    // Arithmetic $(( )) and (( )) runs nothing; its << is a shift, not a heredoc.
-    if ((char === '$' && next === '(' && text[i + 2] === '(') || (char === '(' && next === '(' && word === null && !quote)) {
-      const end = closingParen(text, char === '$' ? i + 1 : i);
+    // Arithmetic $(( )) and (( )), only when the inner ( closes right before the outer ): its << is a shift,
+    // not a heredoc, but bash runs the $(...) inside it. ((cmd) ) is a nested subshell, read as usual.
+    const arithmetic = (char === '$' && next === '(' && text[i + 2] === '(') || (char === '(' && next === '(' && word === null && !quote);
+    const start = char === '$' ? i + 1 : i;
+    const end = arithmetic ? closingParen(text, start) : -1;
+    if (arithmetic && closingParen(text, start + 1) === end - 1) {
+      addSubstitutions(text.slice(start, end));
       word = `${word ?? ''}$`;
       i = end;
       continue;
