@@ -7,6 +7,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões: 
 ### Security
 
 - O hook `PreToolUse` lê o comando de terminal por trecho (`&&`, `||`, `;`, `|`, comentário, heredoc, `bash -c`, substituição) num leitor único, `scripts/shell.mjs`, também usado pelo revisor do Codex: escrever o `state.json` é bloqueado mesmo com `git` no início ou `keel-state.mjs` num comentário (#76, KEEL-76).
+- Antes da fase de implementação, o hook `PreToolUse` também bloqueia comando de terminal que escreve código do projeto (`>`, `sed -i`, `tee`, `cp`, `rm`, `touch`, `git mv`, `node -e`...); leitura, testes, escrita em `keel/`, em `/tmp` e no descarte continuam livres (#76, KEEL-76).
 
 ## [2.0.0-beta.2] - 2026-11-28
 

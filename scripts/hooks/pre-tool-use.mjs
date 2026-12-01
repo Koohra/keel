@@ -4,12 +4,13 @@
 // Works with Claude Code (Write, Edit, Bash...) and Codex (apply_patch, Bash); see event.mjs.
 // Reads the event from stdin; exits with 2 (block, reason on stderr) or 0 (allow).
 import { readFileSync } from 'node:fs';
-import { relative } from 'node:path';
+import { relative, resolve } from 'node:path';
 import {
   changedFiles, checkCommand, checkEdit, codeFingerprint, findActiveStory, isProjectSource, loadWorkflow, reconcile,
 } from '../keel-state.mjs';
 import { AGENT_NAME, isReadOnlyCommand } from '../codex-reviewer.mjs';
 import { checkGitCommit, isGitCommit } from '../task-loop.mjs';
+import { writeTargets } from '../shell.mjs';
 import { readDocs } from '../validate-feature.mjs';
 import { editTargets, projectRoot, shellCommand } from './event.mjs';
 
@@ -49,9 +50,13 @@ if (command !== null) {
     if (commit.block) block(commit.reason);
   }
 }
-// A shell command can carry a Codex patch (apply_patch <<'EOF'); its files go through the edit rule.
+// A shell command can carry a Codex patch (apply_patch <<'EOF'); its files go through the edit rule,
+// and so do the files the command writes (shell.mjs), from the event cwd; null is a file it cannot tell.
 if (!root) process.exit(0);
-const paths = editTargets(event).map((target) => relative(root, target.path));
+const cwd = event.cwd ?? process.cwd();
+const shellPaths = command === null ? [] : writeTargets(command)
+  .map(({ path }) => (path === null ? null : relative(root, resolve(cwd, path))));
+const paths = [...editTargets(event).map((target) => relative(root, target.path)), ...shellPaths];
 if (!paths.length) process.exit(0);
 
 const workflow = loadWorkflow();

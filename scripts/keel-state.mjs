@@ -267,15 +267,17 @@ export function checkCommand(command) {
   return { block: true, reason: 'state.json is written only by scripts/keel-state.mjs; use node scripts/keel-state.mjs <command>.' };
 }
 
-// Project file the phase controls: inside the root and outside keel/.
+// Project file the phase controls: inside the root and outside keel/. null is a file the hook cannot
+// tell (a shell write from code or from a variable): it counts as project code.
 export function isProjectSource(relPath) {
+  if (relPath === null) return true;
   const path = relPath.split(sep).join('/');
   return !(path.startsWith('../') || isAbsolute(relPath) || path.startsWith('keel/'));
 }
 
 // Decides whether the PreToolUse hook lets the AI edit the file (path relative to the project root).
 export function checkEdit(relPath, state, workflow) {
-  if (STATE_FILE.test(relPath.split(sep).join('/'))) {
+  if (relPath !== null && STATE_FILE.test(relPath.split(sep).join('/'))) {
     return { block: true, reason: 'state.json is written only by scripts/keel-state.mjs; use node scripts/keel-state.mjs <command>.' };
   }
   if (!state || !isProjectSource(relPath)) return { block: false };
