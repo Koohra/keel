@@ -9,7 +9,7 @@
     "base": null
   },
   "level": "with-design",
-  "phase": "implementation",
+  "phase": "done",
   "steps": {
     "triage": {
       "done": true,
@@ -91,11 +91,11 @@
     },
     "closing": {
       "base": "877174f9eb1c69ade0d6c42b4403dfa452d081f1",
-      "head": "f26668e07a3838de7feecce59c11a8ebd4e94379",
+      "head": "1474359d9efcbe63a9ce64a6fb614db643f3a23e",
       "convergence": [
         {
           "rule": "R1",
-          "evidence": "T1 `checkCommand blocks a state.json write in any segment` (12579fe); T3 `checkCommand finds commands inside arithmetic and quoted parentheses` (5c527e7)",
+          "evidence": "T1 `checkCommand blocks a state.json write in any segment` (12579fe); T3 `checkCommand finds commands inside arithmetic and quoted parentheses` (5c527e7); T4 `checkCommand reads prefixes, git global options and function bodies` (f8e61f8)",
           "outcome": "met"
         },
         {
@@ -105,7 +105,7 @@
         },
         {
           "rule": "R3",
-          "evidence": "T2 `hook blocks shell writes to project code outside implementation` (ff5c1b5); T3 `checkCommand finds commands inside arithmetic and quoted parentheses` (5c527e7)",
+          "evidence": "T2 `hook blocks shell writes to project code outside implementation` (ff5c1b5); T3 `checkCommand finds commands inside arithmetic and quoted parentheses` (5c527e7); T4 `checkCommand reads prefixes, git global options and function bodies` (f8e61f8)",
           "outcome": "met"
         },
         {
@@ -141,11 +141,11 @@
       "deltasApproved": null,
       "review": {
         "result": "findings",
-        "head": "f26668e07a3838de7feecce59c11a8ebd4e94379",
-        "at": "2026-12-01T14:13:59.304Z"
+        "head": "1474359d9efcbe63a9ce64a6fb614db643f3a23e",
+        "at": "2026-12-01T15:18:57.045Z"
       },
       "pullRequest": null
     }
   },
-  "updatedAt": "2026-12-01T15:16:56.853Z"
+  "updatedAt": "2026-12-01T15:18:57.390Z"
 }

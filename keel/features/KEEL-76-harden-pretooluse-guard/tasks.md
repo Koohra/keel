@@ -75,14 +75,14 @@ Review: findings (isolated reviewer); F1 fixed (`env -S` lido como comando; `exe
 - `git apply`, `patch < p.diff`, `rsync` e `cp -t dir arquivo` escapam ou dão o alvo errado (review da T2; fora da gramática do design).
 
 ## Story review
-Review: findings (isolated reviewer); F1 new task T3 (aritmética com `$(...)` dentro escondia a escrita); F2 new task T3 (`)` entre aspas no corpo de heredoc fechava a substituição antes); F3 kept [source: requirements.md "Out of scope", leitor do `isGitCommit`]; F4 kept [source: keel/product.md#engineering-principles, princípio 7: segunda ocorrência]
-- Segunda revisão: findings (isolated reviewer); F1 new task T4 (prefixo com `-p`, `git -C`/`-c`, corpo de função); F2 new task T4 (docs/specification.md ainda descreve a exceção de `git` e `keel-state.mjs`); F3 kept [source: keel/product.md#engineering-principles, princípio 7: segunda ocorrência]
+Review: findings (isolated reviewer); F1 kept [source: dev on 2026-12-01, pendência no PR: `cp`/`install` com origem `state.json` e destino em pasta]; F2 kept [source: dev on 2026-12-01, pendência no PR: redirecionamento para `$(...)`]; F3 kept [source: dev on 2026-12-01, pendência no PR: `\` no nome do programa]; F4 kept [source: dev on 2026-12-01, pendência no PR: `timeout`, `busybox`, aliases do PowerShell e `cmd /c`]; F5 kept [source: keel/product.md#engineering-principles, princípio 7: segunda ocorrência]
+- Revisões anteriores: a primeira virou a T3 (aritmética e aspas no heredoc); a segunda virou a T4 (prefixos, opção global do git, função, especificação). Miguel decidiu em 2026-12-01 que o que a revisão seguinte achasse viraria pendência no PR, sem T5.
 
 ## Convergence (filled at the end, checked by script)
 | Rule | Evidence | Outcome |
 |---|---|---|
-| R1 | T1 `checkCommand blocks a state.json write in any segment` (12579fe); T3 `checkCommand finds commands inside arithmetic and quoted parentheses` (5c527e7) | met |
+| R1 | T1 `checkCommand blocks a state.json write in any segment` (12579fe); T3 `checkCommand finds commands inside arithmetic and quoted parentheses` (5c527e7); T4 `checkCommand reads prefixes, git global options and function bodies` (f8e61f8) | met |
 | R2 | T1 `checkCommand blocks a state.json write in any segment` (12579fe) | met |
-| R3 | T2 `hook blocks shell writes to project code outside implementation` (ff5c1b5); T3 `checkCommand finds commands inside arithmetic and quoted parentheses` (5c527e7) | met |
+| R3 | T2 `hook blocks shell writes to project code outside implementation` (ff5c1b5); T3 `checkCommand finds commands inside arithmetic and quoted parentheses` (5c527e7); T4 `checkCommand reads prefixes, git global options and function bodies` (f8e61f8) | met |
 | R4 | T2 `hook blocks shell writes to project code outside implementation` (ff5c1b5) | met |
 | R5 | T1 `checkCommand blocks a state.json write in any segment` (12579fe) | met |
