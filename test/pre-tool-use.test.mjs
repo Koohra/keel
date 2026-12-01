@@ -115,6 +115,20 @@ test('checkCommand finds commands inside arithmetic and quoted parentheses', () 
   assert.equal(checkCommand('echo $((1<<2))\nls').block, false);
 });
 
+test('checkCommand reads prefixes, git global options and function bodies', () => {
+  for (const command of [
+    'command -p rm keel/features/X/state.json',
+    'time -p rm keel/features/X/state.json',
+    'git -C . rm keel/features/X/state.json',
+    'git -c a=b rm keel/features/X/state.json',
+    'f() { rm keel/features/X/state.json; }; f',
+    'function f { cp /tmp/s keel/features/X/state.json; }',
+    "env -S 'rm keel/features/X/state.json'",
+    'exec -a x rm keel/features/X/state.json',
+    'time -o out rm keel/features/X/state.json',
+  ]) assert.equal(checkCommand(command).block, true, command);
+});
+
 test('hook reads the event, finds the branch story and exits with 2 when blocking', () => {
   const dir = mkdtempSync(join(tmpdir(), 'keel-hook-'));
   try {
@@ -177,6 +191,7 @@ test('hook blocks shell writes to project code outside implementation', () => {
       'echo x > src/app.js', "sed -i 's/a/b/' src/app.js", 'cat a | tee src/app.js', 'cp /tmp/a src/app.js',
       'git status; rm src/old.js', "bash -c 'echo x > src/app.js'", 'Set-Content src/app.js x', 'touch src/a.js',
       'git mv src/a.js src/b.js', 'node -e "require(\'fs\').writeFileSync(\'src/a.js\', \'\')"', 'echo x > src\\app.js',
+      'function f { rm src/a.js; }', 'git -C . rm src/a.js',
     ]) {
       const run = shell(command);
       assert.equal(run.status, 2, command);

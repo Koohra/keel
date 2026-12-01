@@ -163,6 +163,12 @@ export function parseShell(command) {
       while (i + 1 < text.length && text[i + 1] !== '\n') i += 1;
       continue;
     }
+    // name() starts a function definition: its body is read as commands.
+    if (char === '(' && /^\(\s*\)/.test(text.slice(i))) {
+      i = text.indexOf(')', i);
+      split();
+      continue;
+    }
     if (char === '(') { open(')', word !== null); continue; }
     if (char === ')') {
       if (stack.at(-1)?.close === ')') closeLevel(); else split();
@@ -211,8 +217,12 @@ export function parseShell(command) {
 const SINKS = new Set(['/dev/null', '/dev/stdout', '/dev/stderr', 'nul', '$null']);
 // Words before the program: reserved words of compound commands and programs that run the next word.
 const RESERVED = new Set(['if', 'then', 'else', 'elif', 'while', 'until', 'do', '!', '{', '}']);
-const PREFIXES = new Set(['sudo', 'env', 'command', 'time', 'nohup', 'exec', 'nice']);
-const PREFIX_VALUES = new Set(['-u', '-g', '-C', '-n', '-p', '-h', '-D']);
+// Prefixes and their options that take a value. env -S holds the command itself: segmentTargets reads it.
+const PREFIX_VALUES = {
+  sudo: ['-u', '-g', '-C', '-p', '-h', '-D'], env: ['-u', '-C', '-S', '--split-string'], nice: ['-n'],
+  exec: ['-a'], time: ['-o', '-f'], command: [], nohup: [],
+};
+const GIT_VALUES = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path']);
 const ALL_ARGS = new Set([
   'tee', 'rm', 'rmdir', 'unlink', 'touch', 'truncate', 'mkdir', 'mv', 'tee-object',
   'set-content', 'add-content', 'out-file', 'new-item', 'remove-item', 'move-item', 'clear-content',
@@ -225,16 +235,27 @@ const WRITE_API = /writeFile|appendFile|createWriteStream|copyFile|rename|unlink
 
 const isOption = (word) => word.startsWith('-');
 
-// Index of the program: after assignments, reserved words and prefixes with their options.
+// Index of the program: after assignments, reserved words, `function <name>` and prefixes with their options.
 function programIndex(words) {
   let i = 0;
-  let prefixed = false;
+  let prefix = null;
   while (i < words.length) {
     if (/^[A-Za-z_]\w*=/.test(words[i]) || RESERVED.has(words[i])) i += 1;
-    else if (PREFIXES.has(words[i])) { prefixed = true; i += 1; } else if (prefixed && isOption(words[i])) i += PREFIX_VALUES.has(words[i]) ? 2 : 1;
+    else if (words[i] === 'function') i += 2;
+    else if (Object.hasOwn(PREFIX_VALUES, words[i])) {
+      prefix = words[i];
+      i += 1;
+    } else if (prefix && isOption(words[i])) i += PREFIX_VALUES[prefix].includes(words[i]) ? 2 : 1;
     else break;
   }
   return i;
+}
+
+// git subcommand and its arguments, after global options such as -C <path> and -c <name=value>.
+function gitArgs(args) {
+  let i = 0;
+  while (i < args.length && isOption(args[i])) i += GIT_VALUES.has(args[i]) ? 2 : 1;
+  return args.slice(i);
 }
 
 // sed -i and perl -i: the files, without the script (the first word, or the value of -e/-f).
@@ -267,10 +288,15 @@ function segmentTargets({ words, redirects }) {
   const args = words.slice(start + 1);
   const plain = args.filter((arg) => !isOption(arg));
   const found = [];
+  const split = words.findIndex((word, i) => ['-S', '--split-string'].includes(word) && words.slice(0, i).includes('env'));
+  if (split !== -1) found.push(...writeTargets(words[split + 1] ?? ''));
   if (ALL_ARGS.has(program)) targets.push(...plain);
   else if (LAST_ARG.has(program) && plain.length) targets.push(plain.at(-1));
   else if (program === 'dd') targets.push(...args.filter((arg) => arg.startsWith('of=')).map((arg) => arg.slice(3)));
-  else if (program === 'git' && ['rm', 'mv'].includes(plain[0])) targets.push(...plain.slice(1));
+  else if (program === 'git') {
+    const [subcommand, ...rest] = gitArgs(args);
+    if (['rm', 'mv'].includes(subcommand)) targets.push(...rest.filter((arg) => !isOption(arg)));
+  }
   else if ((program === 'sed' || program === 'perl') && args.some((arg) => /^-[a-zA-Z]*i/.test(arg) || arg.startsWith('--in-place'))) {
     targets.push(...inPlaceFiles(args));
   } else if (program === 'eval') found.push(...writeTargets(args.join(' ')));

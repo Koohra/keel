@@ -30,6 +30,15 @@ Test first: `checkCommand finds commands inside arithmetic and quoted parenthese
 Verification: `npm test`; `node scripts/arch-check.mjs`
 Done when: os testes passam e o arch-check sai com 0
 Depends on: T1
+
+## T4 — Leitor acha o programa depois de prefixo com opção, de opção global do git e dentro de função
+Covers: R1 (AC-1.3), R3 (AC-3.1)
+Files: `scripts/shell.mjs`, `test/pre-tool-use.test.mjs`, `docs/specification.md`
+New structure: none
+Test first: `checkCommand reads prefixes, git global options and function bodies` — `command -p rm keel/features/X/state.json`, `time -p rm keel/features/X/state.json`, `git -C . rm keel/features/X/state.json`, `git -c a=b rm keel/features/X/state.json`, `f() { rm keel/features/X/state.json; }; f` e `function f { cp /tmp/s keel/features/X/state.json; }` bloqueiam
+Verification: `npm test`; `node scripts/arch-check.mjs`
+Done when: os testes passam, o arch-check sai com 0 e `docs/specification.md` descreve o bloqueio por trecho sem a exceção de `git` e `keel-state.mjs`
+Depends on: T3
 <!-- frozen after approval: end -->
 
 ## Progress
@@ -53,6 +62,13 @@ GREEN evidence: `npm test` exited with 0 at 2026-12-01T13:57:44.245Z
 Checks: Architecture `node scripts/arch-check.mjs` exited with 0; Tests `npm test` exited with 0
 Review: findings (isolated reviewer); F1 fixed (aritmética só quando fecha com `))`; `((cmd) )` e `$((cmd) …)` voltam a ser subshell lido); F2 fixed (`closingParen` pula comentário); F3 fixed (o teste do shift usa uma escrita na linha seguinte, que precisa bloquear); F4 kept [source: T2 `hook blocks shell writes to project code outside implementation`, mesmo `writeTargets` que o `checkCommand` usa]
 
+### T4
+Status: in review
+RED evidence: `npm test` exited with 1 at 2026-12-01T14:15:38.885Z
+GREEN evidence: `npm test` exited with 0 at 2026-12-01T14:21:35.887Z
+Checks: Architecture `node scripts/arch-check.mjs` exited with 0; Tests `npm test` exited with 0
+Review: findings (isolated reviewer); F1 fixed (`env -S` lido como comando; `exec -a` e `time -o`/`-f` levam valor); F2 fixed (`function f { rm src/a.js; }` e `git -C . rm src/a.js` no teste do hook na fase tasks); F3 fixed (um `else if` por linha, `gitArgs` uma vez, salto do `()` em bloco)
+
 ## Implementation notes
 - Texto passado por pipe ou heredoc para um shell (`echo '...' | sh`, `bash <<'EOF'`) não é lido como comando; o `checkCommand` antigo também deixava passar (review da T1).
 - T2: o caso de `state.json` ilegível do teste passou a rodar numa branch sem história, porque o `findActiveStory` decide pela história da branch quando ela é legível; mudança aprovada por Miguel em 2026-12-01.
@@ -60,12 +76,13 @@ Review: findings (isolated reviewer); F1 fixed (aritmética só quando fecha com
 
 ## Story review
 Review: findings (isolated reviewer); F1 new task T3 (aritmética com `$(...)` dentro escondia a escrita); F2 new task T3 (`)` entre aspas no corpo de heredoc fechava a substituição antes); F3 kept [source: requirements.md "Out of scope", leitor do `isGitCommit`]; F4 kept [source: keel/product.md#engineering-principles, princípio 7: segunda ocorrência]
+- Segunda revisão: findings (isolated reviewer); F1 new task T4 (prefixo com `-p`, `git -C`/`-c`, corpo de função); F2 new task T4 (docs/specification.md ainda descreve a exceção de `git` e `keel-state.mjs`); F3 kept [source: keel/product.md#engineering-principles, princípio 7: segunda ocorrência]
 
 ## Convergence (filled at the end, checked by script)
 | Rule | Evidence | Outcome |
 |---|---|---|
-| R1 | T1 `checkCommand blocks a state.json write in any segment` (12579fe) | met |
+| R1 | T1 `checkCommand blocks a state.json write in any segment` (12579fe); T3 `checkCommand finds commands inside arithmetic and quoted parentheses` (5c527e7) | met |
 | R2 | T1 `checkCommand blocks a state.json write in any segment` (12579fe) | met |
-| R3 | T2 `hook blocks shell writes to project code outside implementation` (ff5c1b5) | met |
+| R3 | T2 `hook blocks shell writes to project code outside implementation` (ff5c1b5); T3 `checkCommand finds commands inside arithmetic and quoted parentheses` (5c527e7) | met |
 | R4 | T2 `hook blocks shell writes to project code outside implementation` (ff5c1b5) | met |
 | R5 | T1 `checkCommand blocks a state.json write in any segment` (12579fe) | met |
