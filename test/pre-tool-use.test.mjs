@@ -18,16 +18,20 @@ function storyIn(phase) {
   return { ...newState({ key: 'APP-1', slug: 'login', title: 'Login', branch: 'feat/x', now: 'x' }), phase };
 }
 
-// Real story in implementation: gates met along the valid path.
-function implementationState(docs) {
+// Real story in tasks: gates met along the valid path.
+function tasksState(docs) {
   const now = 'x';
   let state = setLevel(storyIn('triage'), 'standard', 'Ana', now);
   state = advance(state, workflow, docs, now).state;
   state = advance(recordGenerated(state, 'repo-map', now), workflow, docs, now).state;
   state = advance(state, workflow, docs, now).state;
   state = recordReview(state, 'requirements', 'ok', now);
-  state = advance(approve(state, 'requirements.md', 'Ana', docs, workflow, now), workflow, docs, now).state;
-  return advance(approve(state, 'tasks.md', 'Ana', docs, workflow, now), workflow, docs, now).state;
+  return advance(approve(state, 'requirements.md', 'Ana', docs, workflow, now), workflow, docs, now).state;
+}
+
+// Real story in implementation: gates met along the valid path.
+function implementationState(docs) {
+  return advance(approve(tasksState(docs), 'tasks.md', 'Ana', docs, workflow, 'x'), workflow, docs, 'x').state;
 }
 
 test('checkEdit blocks state.json in any phase', () => {
@@ -62,6 +66,67 @@ test('checkCommand blocks a terminal command that writes state.json', () => {
     'git checkout -- keel/features/X/state.json',
     'npm test > out.txt',
   ]) assert.equal(checkCommand(command).block, false, command);
+});
+
+test('checkCommand blocks a state.json write in any segment', () => {
+  for (const command of [
+    "git status && echo '{}' > keel/features/X/state.json",
+    "echo '{}' > keel/features/X/state.json # keel-state.mjs",
+    'cat scripts/keel-state.mjs; echo {} > keel/features/X/state.json',
+    'node scripts/keel-state.mjs next || cp /tmp/s keel/features/X/state.json',
+    'echo keel-state.mjs | tee keel/features/X/state.json',
+    "bash -c 'echo {} > keel/features/X/state.json'",
+    'Out-File keel\\features\\X\\STATE.JSON',
+    'echo {} &> keel/features/X/state.json',
+    'echo {} >| keel/features/X/state.json',
+    'node -e "fs.writeFileSync(\'keel/features/X/state.json\', x)"',
+    'git rm keel/features/X/state.json',
+    'cat <<EOF\n$(echo {} > keel/features/X/state.json)\nEOF\nls',
+    'echo $((1<<2))\necho {} > keel/features/X/state.json',
+    'if true; then rm keel/features/X/state.json; fi',
+    'for f in a; do cp /tmp/s keel/features/X/state.json; done',
+    '{ rm keel/features/X/state.json; }',
+    'sudo -u me rm keel/features/X/state.json',
+    'time rm keel/features/X/state.json',
+    "bash -lc 'rm keel/features/X/state.json'",
+    'node --eval="fs.writeFileSync(\'keel/features/X/state.json\', x)"',
+    'cat a | Tee-Object keel/features/X/state.json',
+    'echo {} > $PWD/keel/features/X/state.json',
+  ]) assert.equal(checkCommand(command).block, true, command);
+  for (const command of [
+    'node scripts/keel-state.mjs next 2>&1',
+    'node scripts/keel-state.mjs next 2>&1 | head -20',
+    'git restore keel/features/X/state.json',
+    "cat > keel/features/X/notes.md <<'EOF'\necho {} > keel/features/X/state.json\nEOF",
+    'echo "a > state.json"',
+  ]) assert.equal(checkCommand(command).block, false, command);
+});
+
+test('checkCommand finds commands inside arithmetic and quoted parentheses', () => {
+  for (const command of [
+    '(( x = $(echo {} > keel/features/X/state.json) ))',
+    'echo $((0$(rm keel/features/X/state.json)))',
+    'cat <<EOF\n$(echo ")"; rm keel/features/X/state.json)\nEOF',
+    'echo $((1<<2))\nrm keel/features/X/state.json',
+    '((echo {}) > keel/features/X/state.json)',
+    'echo $((echo {}) > keel/features/X/state.json)',
+    'cat <<EOF\n$(# )\nrm keel/features/X/state.json)\nEOF',
+  ]) assert.equal(checkCommand(command).block, true, command);
+  assert.equal(checkCommand('echo $((1<<2))\nls').block, false);
+});
+
+test('checkCommand reads prefixes, git global options and function bodies', () => {
+  for (const command of [
+    'command -p rm keel/features/X/state.json',
+    'time -p rm keel/features/X/state.json',
+    'git -C . rm keel/features/X/state.json',
+    'git -c a=b rm keel/features/X/state.json',
+    'f() { rm keel/features/X/state.json; }; f',
+    'function f { cp /tmp/s keel/features/X/state.json; }',
+    "env -S 'rm keel/features/X/state.json'",
+    'exec -a x rm keel/features/X/state.json',
+    'time -o out rm keel/features/X/state.json',
+  ]) assert.equal(checkCommand(command).block, true, command);
 });
 
 test('hook reads the event, finds the branch story and exits with 2 when blocking', () => {
@@ -100,6 +165,52 @@ test('hook reads the event, finds the branch story and exits with 2 when blockin
     assert.equal(bash.status, 2);
     assert.match(bash.stderr, /keel-state\.mjs/);
     const unreadable = run('src/app.js');
+    assert.equal(unreadable.status, 2);
+    assert.match(unreadable.stderr, /unreadable.*OLD-1-x/s);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('hook blocks shell writes to project code outside implementation', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'keel-hook-'));
+  try {
+    mkdirSync(join(dir, '.git'));
+    writeFileSync(join(dir, '.git', 'HEAD'), 'ref: refs/heads/feat/x\n');
+    const folder = join(dir, 'keel', 'features', 'APP-1-login');
+    mkdirSync(folder, { recursive: true });
+    const docs = { 'requirements.md': requirementsDoc(), 'tasks.md': tasksDoc(), 'design.md': null };
+    writeFileSync(join(folder, 'requirements.md'), docs['requirements.md']);
+    writeFileSync(join(folder, 'tasks.md'), docs['tasks.md']);
+    writeFileSync(join(folder, 'state.json'), JSON.stringify(tasksState(docs)));
+    const shell = (command) => spawnSync(process.execPath, [hook], {
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: dir }),
+      encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: dir },
+    });
+    for (const command of [
+      'echo x > src/app.js', "sed -i 's/a/b/' src/app.js", 'cat a | tee src/app.js', 'cp /tmp/a src/app.js',
+      'git status; rm src/old.js', "bash -c 'echo x > src/app.js'", 'Set-Content src/app.js x', 'touch src/a.js',
+      'git mv src/a.js src/b.js', 'node -e "require(\'fs\').writeFileSync(\'src/a.js\', \'\')"', 'echo x > src\\app.js',
+      'function f { rm src/a.js; }', 'git -C . rm src/a.js',
+    ]) {
+      const run = shell(command);
+      assert.equal(run.status, 2, command);
+      assert.match(run.stderr, /phase tasks/, command);
+    }
+    for (const command of [
+      'npm test 2>&1 | tail -20', 'git status && git log --oneline -5', 'rg -n foo src > /dev/null', 'npm test > NUL',
+      'npm test > $null', 'echo x > /tmp/out.txt', 'mkdir -p keel/features/X',
+      "cat > keel/features/X/notes.md <<'EOF'\necho x > src/app.js\nEOF",
+    ]) assert.equal(shell(command).status, 0, command);
+    writeFileSync(join(folder, 'state.json'), JSON.stringify(implementationState(docs)));
+    assert.equal(shell('echo x > src/app.js').status, 0);
+    writeFileSync(join(dir, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+    writeFileSync(join(folder, 'state.json'), JSON.stringify(tasksState(docs)));
+    assert.equal(shell('echo x > src/app.js').status, 0);
+    // A story on another branch with an unreadable state.json: the hook cannot tell the phase.
+    mkdirSync(join(dir, 'keel', 'features', 'OLD-1-x'));
+    writeFileSync(join(dir, 'keel', 'features', 'OLD-1-x', 'state.json'), '{ broken');
+    const unreadable = shell('echo x > src/app.js');
     assert.equal(unreadable.status, 2);
     assert.match(unreadable.stderr, /unreadable.*OLD-1-x/s);
   } finally {

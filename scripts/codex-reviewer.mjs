@@ -5,6 +5,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseShell } from './shell.mjs';
 
 export const AGENT_NAME = 'keel-reviewer';
 const AGENT_FILE = join('.codex', 'agents', `${AGENT_NAME}.toml`);
@@ -41,43 +42,6 @@ const FIND_WRITERS = new Set(['-delete', '-exec', '-execdir', '-ok', '-okdir', '
 const GIT_READERS = new Set(['diff', 'log', 'show', 'status']);
 const SED_PRINT = /^((\d+|\$)(,(\d+|\$))?|\/[^/]*\/)p$/;
 
-// Splits a command into segments (separated by &&, ||, ;, | or a newline) of words; null if it cannot be read safely.
-function segments(command) {
-  const result = [[]];
-  let word = null;
-  let quote = null;
-  const endWord = () => { if (word !== null) result.at(-1).push(word); word = null; };
-  for (let i = 0; i < command.length; i += 1) {
-    const char = command[i];
-    if (quote === "'") {
-      if (char === "'") quote = null; else word += char;
-      continue;
-    }
-    if (char === '`' || (char === '$' && command[i + 1] === '(')) return null;
-    if (quote === '"') {
-      if (char === '"') quote = null;
-      else if (char === '\\' && i + 1 < command.length) word += command[(i += 1)];
-      else word += char;
-      continue;
-    }
-    if (char === "'" || char === '"') { quote = char; word ??= ''; continue; }
-    if (char === '\\' && i + 1 < command.length) { word = (word ?? '') + command[(i += 1)]; continue; }
-    // Redirection, background, and ( which bash and zsh use for <(cmd), =(cmd) and glob qualifiers that run code.
-    if (char === '>' || char === '(' || char === ')' || (char === '&' && command[i + 1] !== '&')) return null;
-    if (/\s/.test(char) && char !== '\n') { endWord(); continue; }
-    if (char === '\n' || char === ';' || char === '|' || char === '&') {
-      endWord();
-      if ((char === '|' || char === '&') && command[i + 1] === char) i += 1;
-      result.push([]);
-      continue;
-    }
-    word = (word ?? '') + char;
-  }
-  if (quote) return null;
-  endWord();
-  return result;
-}
-
 function isReader([program, ...args]) {
   if (READERS.has(program)) return true;
   if (program === 'rg') return !args.some((arg) => arg.startsWith('--pre'));
@@ -92,8 +56,9 @@ function isReader([program, ...args]) {
 }
 
 export function isReadOnlyCommand(command) {
-  const parts = segments(String(command ?? ''));
-  return Boolean(parts) && parts.every((words) => words.length > 0 && isReader(words));
+  const { segments, unsafe } = parseShell(command);
+  return !unsafe && segments.every(({ words, redirects }) => (
+    words.length > 0 && redirects.every(({ op }) => !op.includes('>')) && isReader(words)));
 }
 
 function main([command, ...flags]) {
